@@ -15,7 +15,7 @@ const KO_TABS = [
     {index: 15, label: "Finale"},
 ];
 
-const REFRESH_INTERVAL = 60;
+const REFRESH_INTERVAL = 300;
 
 function tippCellClass(t: Tipp, matchErgebnis: string | null): string {
     if (!t.tipp) return "bg-gray-100 text-gray-300";
