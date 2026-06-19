@@ -34,4 +34,5 @@ export interface Overview {
     abgerufenAm: string;
     spiele: Match[];
     rangliste: Player[];
+    spieltagBoundaryIndex?: number;
 }

@@ -50,7 +50,11 @@ function CountdownRing({seconds}: { seconds: number }) {
     );
 }
 
-function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] }) {
+function RankingTable({players, spiele, boundaryIndex}: {
+    players: Player[];
+    spiele: Match[];
+    boundaryIndex?: number
+}) {
     return (
         <table className="w-full text-[11px] border-collapse table-fixed">
             <thead className="sticky top-0 z-10">
@@ -64,8 +68,9 @@ function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] })
                 <th className="sticky left-16 z-20 bg-gray-100 text-left text-gray-600 font-semibold px-2 py-1 w-32 border-r border-gray-200">
                     Name
                 </th>
-                {spiele.map((s) => (
-                    <th key={s.spielId} className="text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]">
+                {spiele.map((s, i) => (
+                    <th key={s.spielId}
+                        className={["text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]", i === boundaryIndex ? "border-l-2 border-l-gray-400" : ""].join(" ")}>
                         <div className="text-gray-600 leading-tight truncate">{s.heim}:{s.gast}</div>
                         <div
                             className={["font-bold leading-tight", s.ergebnis ? "text-gray-800" : "text-gray-300"].join(" ")}>
@@ -104,7 +109,8 @@ function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] })
                         const ergebnis = spiele[i]?.ergebnis ?? null;
                         const showPunkte = t.tipp !== null && t.tipp !== "-:-" && ergebnis !== null;
                         return (
-                            <td key={t.spielId} className="px-0.5 py-[3px] text-center">
+                            <td key={t.spielId}
+                                className={["px-0.5 py-[3px] text-center", i === boundaryIndex ? "border-l-2 border-l-gray-400" : ""].join(" ")}>
                                 <div
                                     className={["inline-flex flex-col items-center rounded px-1 py-0.5 min-w-[44px]", tippCellClass(t, ergebnis)].join(" ")}>
                                     <span className="font-mono font-semibold leading-tight">{t.tipp ?? "–"}</span>
@@ -322,12 +328,14 @@ export default function Home() {
                         {/* Left half */}
                         <div
                             className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
-                            <RankingTable players={leftPlayers} spiele={data.spiele}/>
+                            <RankingTable players={leftPlayers} spiele={data.spiele}
+                                          boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
                         {/* Right half */}
                         <div
                             className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
-                            <RankingTable players={rightPlayers} spiele={data.spiele}/>
+                            <RankingTable players={rightPlayers} spiele={data.spiele}
+                                          boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
                     </>
                 )}

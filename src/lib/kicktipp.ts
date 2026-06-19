@@ -86,6 +86,7 @@ export async function fetchLiveOverview(
         spieltagLabel: `${current.spieltagLabel} – Live`,
         spiele: combinedGames,
         rangliste: combinedRangliste,
+        spieltagBoundaryIndex: prevFill.length,
     };
 }
 
