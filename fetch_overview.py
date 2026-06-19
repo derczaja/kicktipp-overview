@@ -92,10 +92,10 @@ def _parse_rankings(soup: BeautifulSoup, matches: list[dict]) -> list[dict]:
         diff_td = row.select_one("td.positionsdifferenz")
         if diff_td:
             if "position-icon-up" in diff_td.get("class", []):
-                diff_val = diff_td.select_one("span.d1")
+                diff_val = diff_td.select_one("span.d1, span.d2")
                 differenz = f"+{diff_val.get_text(strip=True)}" if diff_val else "+?"
             elif "position-icon-down" in diff_td.get("class", []):
-                diff_val = diff_td.select_one("span.d1")
+                diff_val = diff_td.select_one("span.d1, span.d2")
                 differenz = f"-{diff_val.get_text(strip=True)}" if diff_val else "-?"
             else:
                 differenz = "0"

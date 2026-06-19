@@ -114,10 +114,10 @@ function parseRankings(
         const diffClasses = diffTd.attr("class") || "";
         let differenz = "0";
         if (diffClasses.includes("position-icon-up")) {
-            const v = diffTd.find("span.d1").text().trim();
+            const v = diffTd.find("span.d1, span.d2").text().trim();
             differenz = `+${v}`;
         } else if (diffClasses.includes("position-icon-down")) {
-            const v = diffTd.find("span.d1").text().trim();
+            const v = diffTd.find("span.d1, span.d2").text().trim();
             differenz = `-${v}`;
         }
 
