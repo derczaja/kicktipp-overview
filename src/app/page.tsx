@@ -1,27 +1,25 @@
 "use client";
 
 import {useEffect, useState, useCallback} from "react";
-import type {Overview, Tipp} from "@/types/kicktipp";
+import type {Overview, Tipp, Match, Player} from "@/types/kicktipp";
 
 const SPIELTAG_TABS = [
-    {index: 1, short: "1"}, {index: 2, short: "2"}, {index: 3, short: "3"},
-    {index: 4, short: "4"}, {index: 5, short: "5"}, {index: 6, short: "6"},
-    {index: 7, short: "7"}, {index: 8, short: "8"}, {index: 9, short: "9"},
-    {index: 10, short: "10"},
+    {index: 1}, {index: 2}, {index: 3}, {index: 4}, {index: 5},
+    {index: 6}, {index: 7}, {index: 8}, {index: 9}, {index: 10},
 ];
 const KO_TABS = [
-    {index: 11, short: "1/16"},
-    {index: 12, short: "1/8"},
-    {index: 13, short: "VF"},
-    {index: 14, short: "HF"},
-    {index: 15, short: "Finale"},
+    {index: 11, label: "1/16"},
+    {index: 12, label: "1/8"},
+    {index: 13, label: "VF"},
+    {index: 14, label: "HF"},
+    {index: 15, label: "Finale"},
 ];
 
 const REFRESH_INTERVAL = 60;
 
 function tippCellClass(t: Tipp): string {
-    if (!t.tipp) return "bg-gray-100 text-gray-400";
-    if (!t.korrekt) return "bg-red-100 text-red-700";
+    if (!t.tipp) return "bg-gray-100 text-gray-300";
+    if (!t.korrekt) return "bg-red-100 text-red-600";
     if (t.punkte >= 4) return "bg-green-600 text-white";
     if (t.punkte >= 3) return "bg-green-400 text-white";
     return "bg-yellow-300 text-yellow-900";
@@ -29,31 +27,101 @@ function tippCellClass(t: Tipp): string {
 
 function DiffBadge({diff}: { diff: string }) {
     if (diff.startsWith("+"))
-        return <span className="text-green-600 font-semibold text-xs">▲{diff.slice(1)}</span>;
+        return <span className="text-green-600 font-bold">▲{diff.slice(1)}</span>;
     if (diff.startsWith("-"))
-        return <span className="text-red-500 font-semibold text-xs">▼{diff.slice(1)}</span>;
-    return <span className="text-gray-300 text-xs">—</span>;
+        return <span className="text-red-500 font-bold">▼{diff.slice(1)}</span>;
+    return <span className="text-gray-300">–</span>;
 }
 
 function CountdownRing({seconds}: { seconds: number }) {
-    const pct = seconds / REFRESH_INTERVAL;
-    const r = 10;
+    const r = 8;
     const circ = 2 * Math.PI * r;
-    const dash = circ * pct;
-
+    const dash = circ * (seconds / REFRESH_INTERVAL);
     return (
-        <div className="relative inline-flex items-center justify-center" title={`Aktualisierung in ${seconds}s`}>
-            <svg width="28" height="28" className="-rotate-90">
-                <circle cx="14" cy="14" r={r} fill="none" stroke="#e5e7eb" strokeWidth="2.5"/>
-                <circle
-                    cx="14" cy="14" r={r} fill="none"
-                    stroke="#3b82f6" strokeWidth="2.5"
-                    strokeDasharray={`${dash} ${circ}`}
-                    strokeLinecap="round"
-                />
+        <div className="relative inline-flex items-center justify-center" title={`Refresh in ${seconds}s`}>
+            <svg width="22" height="22" className="-rotate-90">
+                <circle cx="11" cy="11" r={r} fill="none" stroke="#e5e7eb" strokeWidth="2"/>
+                <circle cx="11" cy="11" r={r} fill="none" stroke="#3b82f6" strokeWidth="2"
+                        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"/>
             </svg>
-            <span className="absolute text-[9px] font-mono text-gray-500">{seconds}</span>
+            <span className="absolute text-[8px] font-mono text-gray-500">{seconds}</span>
         </div>
+    );
+}
+
+function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] }) {
+    return (
+        <table className="w-full text-[11px] border-collapse table-fixed">
+            <thead className="sticky top-0 z-10">
+            <tr className="bg-gray-100 border-b-2 border-gray-300">
+                <th className="sticky left-0 z-20 bg-gray-100 text-right text-gray-500 font-semibold px-1.5 py-1 w-8 border-r border-gray-200">
+                    #
+                </th>
+                <th className="sticky left-8 z-20 bg-gray-100 text-center text-gray-500 font-semibold px-1 py-1 w-8 border-r border-gray-200">
+                    ±
+                </th>
+                <th className="sticky left-16 z-20 bg-gray-100 text-left text-gray-600 font-semibold px-2 py-1 w-32 border-r border-gray-200">
+                    Name
+                </th>
+                {spiele.map((s) => (
+                    <th key={s.spielId} className="text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]">
+                        <div className="text-gray-600 leading-tight truncate">{s.heim}:{s.gast}</div>
+                        <div
+                            className={["font-bold leading-tight", s.ergebnis ? "text-gray-800" : "text-gray-300"].join(" ")}>
+                            {s.ergebnis ?? "–:–"}
+                        </div>
+                    </th>
+                ))}
+                <th className="text-center text-blue-600 font-bold px-1.5 py-1 w-9 border-l border-gray-200">P</th>
+                <th className="text-center text-gray-500 font-semibold px-1.5 py-1 w-7">B</th>
+                <th className="text-center text-gray-800 font-bold px-1.5 py-1 w-9 border-l border-gray-200">G</th>
+            </tr>
+            </thead>
+            <tbody>
+            {players.map((p, i) => (
+                <tr
+                    key={p.name + p.position}
+                    className={[
+                        "border-b border-gray-100 hover:bg-blue-50 transition-colors",
+                        i % 2 === 1 ? "bg-gray-50/60" : "bg-white",
+                        p.spieltagssieger ? "outline outline-1 outline-amber-400 outline-offset-[-1px]" : "",
+                    ].join(" ")}
+                >
+                    <td className="sticky left-0 z-10 bg-inherit text-right text-gray-400 font-mono px-1.5 py-[3px] border-r border-gray-100">
+                        {p.position}.
+                    </td>
+                    <td className="sticky left-8 z-10 bg-inherit text-center px-1 py-[3px] border-r border-gray-100">
+                        <DiffBadge diff={p.differenz}/>
+                    </td>
+                    <td className="sticky left-16 z-10 bg-inherit px-2 py-[3px] border-r border-gray-200 max-w-[128px]">
+                        <div className="flex items-center gap-1 min-w-0">
+                            {p.spieltagssieger && <span className="text-amber-500 shrink-0">★</span>}
+                            <span className="font-medium truncate">{p.name}</span>
+                        </div>
+                    </td>
+                    {p.tipps.map((t) => (
+                        <td key={t.spielId} className="px-0.5 py-[3px] text-center">
+                            <div
+                                className={["inline-flex flex-col items-center rounded px-1 py-0.5 min-w-[44px]", tippCellClass(t)].join(" ")}>
+                                <span className="font-mono font-semibold leading-tight">{t.tipp ?? "–"}</span>
+                                <span
+                                    className={["text-[9px] leading-none opacity-70", !t.tipp ? "invisible" : ""].join(" ")}>{t.punkte}P</span>
+                            </div>
+                        </td>
+                    ))}
+                    <td className="text-center px-1.5 py-[3px] font-semibold text-blue-700 border-l border-gray-200">
+                        {p.spieltagspunkte}
+                    </td>
+                    <td className="text-center px-1.5 py-[3px] text-gray-500">
+                        {p.bonuspunkte}
+                    </td>
+                    <td className="text-center px-1.5 py-[3px] font-bold text-gray-900 border-l border-gray-200">
+                        {p.gesamtpunkte}
+                    </td>
+                </tr>
+            ))}
+            </tbody>
+        </table>
     );
 }
 
@@ -71,17 +139,15 @@ export default function Home() {
         try {
             const res = await fetch(`/api/overview?spieltag=${spieltag}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const json: Overview = await res.json();
-            setData(json);
+            setData(await res.json());
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Unbekannter Fehler");
+            setError(e instanceof Error ? e.message : "Fehler");
         } finally {
             setLoading(false);
             setCountdown(REFRESH_INTERVAL);
         }
     }, []);
 
-    // Detect current spieltag on mount
     useEffect(() => {
         fetch("/api/current-spieltag")
             .then((r) => r.json())
@@ -95,12 +161,10 @@ export default function Home() {
             });
     }, []);
 
-    // Fetch data when spieltag changes
     useEffect(() => {
         if (selectedSpieltag !== null) fetchData(selectedSpieltag);
     }, [selectedSpieltag, fetchData]);
 
-    // Countdown + auto-refresh
     useEffect(() => {
         const tick = setInterval(() => {
             setCountdown((c) => {
@@ -114,252 +178,124 @@ export default function Home() {
         return () => clearInterval(tick);
     }, [selectedSpieltag, fetchData]);
 
-    const handleTabChange = (idx: number) => {
-        if (idx === selectedSpieltag) return;
-        setSelectedSpieltag(idx);
-    };
+    const MAX_PER_COL = 29;
+    const leftPlayers = data?.rangliste.slice(0, MAX_PER_COL) ?? [];
+    const rightPlayers = data?.rangliste.slice(MAX_PER_COL, MAX_PER_COL * 2) ?? [];
 
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header */}
-            <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-20">
-                <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 rounded-full bg-red-600"/>
-                        <h1 className="text-lg font-bold tracking-tight">DE-7 Kicktipp</h1>
+        <div className="h-screen flex flex-col overflow-hidden bg-gray-50">
+            {/* ── Header ── */}
+            <header className="bg-white border-b border-gray-200 shadow-sm shrink-0">
+                {/* Title row */}
+                <div className="px-4 pt-2 pb-1 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-red-600 shrink-0"/>
+                        <span className="font-bold text-sm tracking-tight">DE-7 Kicktipp</span>
                         {data && (
-                            <span className="hidden sm:inline text-sm text-gray-500 font-medium">
-                {data.spieltagLabel}
-              </span>
+                            <span className="text-xs text-gray-500 font-medium">{data.spieltagLabel}</span>
                         )}
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         {data && (
-                            <span className="hidden md:inline text-xs text-gray-400">
-                {new Date(data.abgerufenAm).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})} Uhr
-              </span>
+                            <span className="text-[10px] text-gray-400 font-mono">
+                                {new Date(data.abgerufenAm).toLocaleTimeString("de-DE", {
+                                    hour: "2-digit",
+                                    minute: "2-digit"
+                                })}
+                            </span>
                         )}
                         <CountdownRing seconds={countdown}/>
                     </div>
                 </div>
 
-                {/* Spieltag Tabs */}
-                <div
-                    className="max-w-screen-2xl mx-auto px-4 pb-2 flex items-center gap-1 overflow-x-auto scrollbar-none">
-                    <div className="flex gap-1 shrink-0">
+                {/* Spieltag tabs */}
+                <div className="px-4 pb-1.5 flex items-center gap-1 overflow-x-auto">
+                    <div className="flex gap-0.5 shrink-0">
                         {SPIELTAG_TABS.map((tab) => (
                             <button
                                 key={tab.index}
-                                onClick={() => handleTabChange(tab.index)}
+                                onClick={() => setSelectedSpieltag(tab.index)}
                                 className={[
-                                    "px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap",
+                                    "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
                                     selectedSpieltag === tab.index
                                         ? "bg-blue-600 text-white"
                                         : tab.index === currentSpieltag
-                                            ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                                            : "text-gray-600 hover:bg-gray-100",
+                                            ? "bg-blue-100 text-blue-700"
+                                            : "text-gray-500 hover:bg-gray-100",
                                 ].join(" ")}
                             >
-                                ST {tab.short}
+                                {tab.index}
                             </button>
                         ))}
                     </div>
-                    <div className="w-px h-5 bg-gray-300 mx-1 shrink-0"/>
-                    <div className="flex gap-1 shrink-0">
+                    <div className="w-px h-4 bg-gray-300 mx-1 shrink-0"/>
+                    <div className="flex gap-0.5 shrink-0">
                         {KO_TABS.map((tab) => (
                             <button
                                 key={tab.index}
-                                onClick={() => handleTabChange(tab.index)}
+                                onClick={() => setSelectedSpieltag(tab.index)}
                                 className={[
-                                    "px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap",
+                                    "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
                                     selectedSpieltag === tab.index
                                         ? "bg-blue-600 text-white"
                                         : tab.index === currentSpieltag
-                                            ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                                            : "text-gray-600 hover:bg-gray-100",
+                                            ? "bg-blue-100 text-blue-700"
+                                            : "text-gray-500 hover:bg-gray-100",
                                 ].join(" ")}
                             >
-                                {tab.short}
+                                {tab.label}
                             </button>
                         ))}
+                    </div>
+                    <div className="ml-auto flex items-center gap-2 text-[10px] text-gray-400 shrink-0">
+                        <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-green-600 inline-block"/>Exakt
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-green-400 inline-block"/>Differenz
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-yellow-300 inline-block"/>Tendenz
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-red-100 inline-block"/>Falsch
+                        </span>
                     </div>
                 </div>
             </header>
 
-            <main className="max-w-screen-2xl mx-auto px-4 py-4">
+            {/* ── Main ── */}
+            <main className="flex-1 flex gap-2 px-3 py-2 overflow-hidden min-h-0">
                 {loading && !data && (
-                    <div className="flex items-center justify-center py-20 text-gray-400">
-                        <div className="flex flex-col items-center gap-3">
+                    <div className="flex-1 flex items-center justify-center text-gray-400">
+                        <div className="flex flex-col items-center gap-2">
                             <div
-                                className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"/>
-                            <span className="text-sm">Lade Daten...</span>
+                                className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"/>
+                            <span className="text-xs">Lade...</span>
                         </div>
                     </div>
                 )}
 
                 {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">
-                        Fehler beim Laden: {error}
+                    <div className="flex-1 flex items-center justify-center">
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">
+                            {error}
+                        </div>
                     </div>
                 )}
 
                 {data && (
                     <>
-                        {/* Match results bar */}
-                        <div className="mb-3 flex flex-wrap gap-2">
-                            {data.spiele.map((spiel) => (
-                                <div
-                                    key={spiel.spielId}
-                                    className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs flex items-center gap-1.5 shadow-xs"
-                                >
-                                    <span className="font-medium text-gray-700">{spiel.heim}</span>
-                                    <span
-                                        className={[
-                                            "font-bold px-1.5 py-0.5 rounded",
-                                            spiel.ergebnis ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-400",
-                                        ].join(" ")}
-                                    >
-                    {spiel.ergebnis ?? "–:–"}
-                  </span>
-                                    <span className="font-medium text-gray-700">{spiel.gast}</span>
-                                </div>
-                            ))}
+                        {/* Left half */}
+                        <div
+                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            <RankingTable players={leftPlayers} spiele={data.spiele}/>
                         </div>
-
-                        {/* Ranking table */}
-                        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm border-collapse">
-                                    <thead>
-                                    <tr className="bg-gray-50 border-b border-gray-200">
-                                        <th className="sticky left-0 z-10 bg-gray-50 text-right text-xs font-semibold text-gray-500 px-2 py-2.5 w-10 border-r border-gray-100">
-                                            #
-                                        </th>
-                                        <th className="sticky left-10 z-10 bg-gray-50 text-center text-xs font-semibold text-gray-500 px-2 py-2.5 w-10 border-r border-gray-100">
-                                            ±
-                                        </th>
-                                        <th className="sticky left-20 z-10 bg-gray-50 text-left text-xs font-semibold text-gray-500 px-3 py-2.5 min-w-36 border-r border-gray-200">
-                                            Name
-                                        </th>
-                                        {data.spiele.map((spiel) => (
-                                            <th
-                                                key={spiel.spielId}
-                                                className="text-center text-xs font-semibold text-gray-500 px-1 py-1.5 min-w-16"
-                                            >
-                                                <div className="text-gray-600">{spiel.heim}</div>
-                                                <div className="text-gray-400 text-[10px]">:{spiel.gast}</div>
-                                            </th>
-                                        ))}
-                                        <th className="text-center text-xs font-semibold text-blue-600 px-2 py-2.5 w-10 border-l border-gray-200">
-                                            P
-                                        </th>
-                                        <th className="text-center text-xs font-semibold text-gray-500 px-2 py-2.5 w-8">
-                                            B
-                                        </th>
-                                        <th className="text-center text-xs font-semibold text-gray-500 px-2 py-2.5 w-10">
-                                            S
-                                        </th>
-                                        <th className="text-center text-xs font-bold text-gray-800 px-3 py-2.5 w-12 border-l border-gray-200">
-                                            G
-                                        </th>
-                                    </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-100">
-                                    {data.rangliste.map((player, rowIdx) => (
-                                        <tr
-                                            key={player.name + player.position}
-                                            className={[
-                                                "hover:bg-blue-50 transition-colors",
-                                                rowIdx % 2 === 0 ? "" : "bg-gray-50/50",
-                                                player.spieltagssieger ? "ring-1 ring-inset ring-amber-300" : "",
-                                            ].join(" ")}
-                                        >
-                                            {/* Position */}
-                                            <td className="sticky left-0 z-10 bg-inherit text-right px-2 py-2 font-mono text-xs text-gray-500 border-r border-gray-100">
-                                                {player.position}.
-                                            </td>
-
-                                            {/* Position change */}
-                                            <td className="sticky left-10 z-10 bg-inherit text-center px-2 py-2 border-r border-gray-100">
-                                                <DiffBadge diff={player.differenz}/>
-                                            </td>
-
-                                            {/* Name */}
-                                            <td className="sticky left-20 z-10 bg-inherit px-3 py-2 border-r border-gray-200">
-                                                <div className="flex items-center gap-1.5">
-                                                    {player.spieltagssieger && (
-                                                        <span className="text-amber-500 text-xs leading-none">★</span>
-                                                    )}
-                                                    <span className="font-medium truncate max-w-32">{player.name}</span>
-                                                </div>
-                                            </td>
-
-                                            {/* Tipps */}
-                                            {player.tipps.map((tipp) => (
-                                                <td key={tipp.spielId} className="px-1 py-1.5 text-center">
-                                                    <div
-                                                        className={[
-                                                            "inline-flex flex-col items-center rounded px-1.5 py-0.5 min-w-10",
-                                                            tippCellClass(tipp),
-                                                        ].join(" ")}
-                                                    >
-                              <span className="font-mono text-xs font-semibold leading-tight">
-                                {tipp.tipp ?? "–"}
-                              </span>
-                                                        {tipp.tipp && (
-                                                            <span
-                                                                className="text-[9px] leading-none opacity-75 font-medium">
-                                  {tipp.punkte}P
-                                </span>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            ))}
-
-                                            {/* Summary */}
-                                            <td className="text-center px-2 py-2 font-semibold text-blue-700 border-l border-gray-200">
-                                                {player.spieltagspunkte}
-                                            </td>
-                                            <td className="text-center px-2 py-2 text-gray-600 text-xs">
-                                                {player.bonuspunkte}
-                                            </td>
-                                            <td className="text-center px-2 py-2 text-gray-500 text-xs">
-                                                {player.siege}
-                                            </td>
-                                            <td className="text-center px-3 py-2 font-bold text-gray-900 border-l border-gray-200">
-                                                {player.gesamtpunkte}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Legend */}
-                            <div
-                                className="border-t border-gray-100 px-4 py-2 flex flex-wrap gap-3 text-xs text-gray-500">
-                <span className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-green-600 inline-block"/> Exakt (4P)
-                </span>
-                                <span className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-green-400 inline-block"/> Differenz (3P)
-                </span>
-                                <span className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-yellow-300 inline-block"/> Tendenz (2P)
-                </span>
-                                <span className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-red-100 inline-block"/> Falsch (0P)
-                </span>
-                                <span className="ml-auto">
-                  P = Spieltagspunkte · B = Bonus · S = Siege · G = Gesamtpunkte
-                </span>
-                            </div>
+                        {/* Right half */}
+                        <div
+                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            <RankingTable players={rightPlayers} spiele={data.spiele}/>
                         </div>
-
-                        <p className="mt-2 text-xs text-gray-400 text-right">
-                            {data.rangliste.length} Teilnehmer ·
-                            aktualisiert {new Date(data.abgerufenAm).toLocaleTimeString("de-DE")}
-                        </p>
                     </>
                 )}
             </main>
