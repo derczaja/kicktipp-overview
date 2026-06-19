@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState, useCallback} from "react";
+import {useEffect, useState, useCallback, useRef} from "react";
 import type {Overview, Tipp, Match, Player} from "@/types/kicktipp";
 
 const SPIELTAG_TABS = [
@@ -131,6 +131,7 @@ function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] })
 }
 
 export default function Home() {
+    const [isLiveMode, setIsLiveMode] = useState(true);
     const [selectedSpieltag, setSelectedSpieltag] = useState<number | null>(null);
     const [currentSpieltag, setCurrentSpieltag] = useState<number | null>(null);
     const [data, setData] = useState<Overview | null>(null);
@@ -138,11 +139,12 @@ export default function Home() {
     const [error, setError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState(REFRESH_INTERVAL);
 
-    const fetchData = useCallback(async (spieltag: number) => {
+    const doFetch = useCallback(async (live: boolean, spieltag: number | null) => {
         setLoading(true);
         setError(null);
         try {
-            const res = await fetch(`/api/overview?spieltag=${spieltag}`);
+            const url = live ? "/api/overview-live" : `/api/overview?spieltag=${spieltag}`;
+            const res = await fetch(url);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             setData(await res.json());
         } catch (e) {
@@ -153,35 +155,48 @@ export default function Home() {
         }
     }, []);
 
+    // Detect current spieltag but stay in live mode on initial load
     useEffect(() => {
         fetch("/api/current-spieltag")
             .then((r) => r.json())
-            .then(({spieltag}) => {
-                setCurrentSpieltag(spieltag);
-                setSelectedSpieltag(spieltag);
-            })
-            .catch(() => {
-                setCurrentSpieltag(1);
-                setSelectedSpieltag(1);
-            });
-    }, []);
+            .then(({spieltag}) => setCurrentSpieltag(spieltag))
+            .catch(() => setCurrentSpieltag(1));
+        doFetch(true, null);
+    }, [doFetch]);
 
+    // Refetch when mode/spieltag changes (skip initial mount, handled above)
+    const isFirstMount = useRef(true);
     useEffect(() => {
-        if (selectedSpieltag !== null) fetchData(selectedSpieltag);
-    }, [selectedSpieltag, fetchData]);
+        if (isFirstMount.current) {
+            isFirstMount.current = false;
+            return;
+        }
+        doFetch(isLiveMode, selectedSpieltag);
+    }, [isLiveMode, selectedSpieltag, doFetch]);
 
+    // Countdown + auto-refresh
     useEffect(() => {
         const tick = setInterval(() => {
             setCountdown((c) => {
                 if (c <= 1) {
-                    if (selectedSpieltag !== null) fetchData(selectedSpieltag);
+                    doFetch(isLiveMode, selectedSpieltag);
                     return REFRESH_INTERVAL;
                 }
                 return c - 1;
             });
         }, 1000);
         return () => clearInterval(tick);
-    }, [selectedSpieltag, fetchData]);
+    }, [isLiveMode, selectedSpieltag, doFetch]);
+
+    const switchToSpieltag = (idx: number) => {
+        setIsLiveMode(false);
+        setSelectedSpieltag(idx);
+    };
+
+    const switchToLive = () => {
+        setIsLiveMode(true);
+        setSelectedSpieltag(null);
+    };
 
     const MAX_PER_COL = 29;
     const leftPlayers = data?.rangliste.slice(0, MAX_PER_COL) ?? [];
@@ -215,16 +230,29 @@ export default function Home() {
 
                 {/* Spieltag tabs */}
                 <div className="px-4 pb-1.5 flex items-center gap-1 overflow-x-auto">
+                    {/* Live button */}
+                    <button
+                        onClick={switchToLive}
+                        className={[
+                            "px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors shrink-0 mr-1",
+                            isLiveMode
+                                ? "bg-blue-600 text-white"
+                                : "text-gray-500 hover:bg-gray-100",
+                        ].join(" ")}
+                    >
+                        Live
+                    </button>
+                    <div className="w-px h-4 bg-gray-300 mx-0.5 shrink-0"/>
                     <div className="flex gap-0.5 shrink-0">
                         {SPIELTAG_TABS.map((tab) => (
                             <button
                                 key={tab.index}
-                                onClick={() => setSelectedSpieltag(tab.index)}
+                                onClick={() => switchToSpieltag(tab.index)}
                                 className={[
                                     "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-                                    selectedSpieltag === tab.index
+                                    !isLiveMode && selectedSpieltag === tab.index
                                         ? "bg-blue-600 text-white"
-                                        : tab.index === currentSpieltag
+                                        : !isLiveMode && tab.index === currentSpieltag
                                             ? "bg-blue-100 text-blue-700"
                                             : "text-gray-500 hover:bg-gray-100",
                                 ].join(" ")}
@@ -238,12 +266,12 @@ export default function Home() {
                         {KO_TABS.map((tab) => (
                             <button
                                 key={tab.index}
-                                onClick={() => setSelectedSpieltag(tab.index)}
+                                onClick={() => switchToSpieltag(tab.index)}
                                 className={[
                                     "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-                                    selectedSpieltag === tab.index
+                                    !isLiveMode && selectedSpieltag === tab.index
                                         ? "bg-blue-600 text-white"
-                                        : tab.index === currentSpieltag
+                                        : !isLiveMode && tab.index === currentSpieltag
                                             ? "bg-blue-100 text-blue-700"
                                             : "text-gray-500 hover:bg-gray-100",
                                 ].join(" ")}

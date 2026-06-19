@@ -34,6 +34,77 @@ export async function fetchCurrentSpieltag(
     return KO_LABELS[label] ?? 1;
 }
 
+export async function fetchLiveOverview(
+    group: string,
+    saisonId: number
+): Promise<Overview> {
+    const currentSpieltag = await fetchCurrentSpieltag(group, saisonId);
+
+    // KO phase: only show current KO round, never mix with group phase
+    if (currentSpieltag >= 11) {
+        return fetchOverview(group, saisonId, currentSpieltag);
+    }
+
+    const current = await fetchOverview(group, saisonId, currentSpieltag);
+    const currentPlayed = current.spiele.filter(s => s.ergebnis !== null);
+
+    // Current spieltag already has 8 played games, or it's the first spieltag
+    if (currentPlayed.length >= 8 || currentSpieltag === 1) {
+        const last8 = currentPlayed.slice(-8);
+        return filterToGames(current, last8);
+    }
+
+    // Need to supplement from previous spieltag
+    const needed = 8 - currentPlayed.length;
+    const prev = await fetchOverview(group, saisonId, currentSpieltag - 1);
+    const prevPlayed = prev.spiele.filter(s => s.ergebnis !== null);
+    const prevFill = prevPlayed.slice(-needed);
+
+    const combinedGames = [...prevFill, ...currentPlayed];
+
+    // Build name→tippMap for previous spieltag players
+    const prevTippsByName = new Map<string, Map<string, Tipp>>();
+    for (const player of prev.rangliste) {
+        prevTippsByName.set(player.name, new Map(player.tipps.map(t => [t.spielId, t])));
+    }
+
+    const prevGameIds = new Set(prevFill.map(s => s.spielId));
+
+    const combinedRangliste = current.rangliste.map(player => {
+        const prevMap = prevTippsByName.get(player.name) ?? new Map<string, Tipp>();
+        const tipps = combinedGames.map(game => {
+            if (prevGameIds.has(game.spielId)) {
+                return prevMap.get(game.spielId) ?? emptyTipp(game);
+            }
+            return player.tipps.find(t => t.spielId === game.spielId) ?? emptyTipp(game);
+        });
+        return {...player, tipps};
+    });
+
+    return {
+        ...current,
+        spieltagLabel: `${current.spieltagLabel} – Live`,
+        spiele: combinedGames,
+        rangliste: combinedRangliste,
+    };
+}
+
+function filterToGames(overview: Overview, games: Match[]): Overview {
+    const ids = new Set(games.map(s => s.spielId));
+    return {
+        ...overview,
+        spiele: games,
+        rangliste: overview.rangliste.map(p => ({
+            ...p,
+            tipps: p.tipps.filter(t => ids.has(t.spielId)),
+        })),
+    };
+}
+
+function emptyTipp(game: Match): Tipp {
+    return {spielId: game.spielId, heim: game.heim, gast: game.gast, tipp: null, punkte: 0, korrekt: false};
+}
+
 export async function fetchOverview(
     group: string,
     saisonId: number,
