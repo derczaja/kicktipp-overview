@@ -20,10 +20,10 @@ const REFRESH_INTERVAL = 60;
 function tippCellClass(t: Tipp, matchErgebnis: string | null): string {
     if (!t.tipp) return "bg-gray-100 text-gray-300";
     if (t.tipp === "-:-" || matchErgebnis === null) return "bg-gray-200 text-gray-500";
-    if (!t.korrekt) return "bg-red-100 text-red-600";
-    if (t.punkte >= 4) return "bg-green-600 text-white";
-    if (t.punkte >= 3) return "bg-green-400 text-white";
-    return "bg-yellow-300 text-yellow-900";
+    if (!t.korrekt) return "bg-red-100 text-black";
+    if (t.punkte >= 4) return "bg-green-600 text-black";
+    if (t.punkte >= 3) return "bg-green-400 text-black";
+    return "bg-yellow-300 text-black";
 }
 
 function DiffBadge({diff}: { diff: string }) {
