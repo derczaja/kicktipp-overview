@@ -86,7 +86,9 @@ function parseMatches($: cheerio.CheerioAPI): Match[] {
 
         const heimScore = $th.find(".kicktipp-heim").first().text().trim();
         const gastScore = $th.find(".kicktipp-gast").first().text().trim();
-        const ergebnis = heimScore && gastScore ? `${heimScore}:${gastScore}` : null;
+        const ergebnis = /^\d+$/.test(heimScore) && /^\d+$/.test(gastScore)
+            ? `${heimScore}:${gastScore}`
+            : null;
 
         const href = $th.find("a").attr("href") || "";
         const m = href.match(/tippspielId=(\d+)/);

@@ -17,8 +17,9 @@ const KO_TABS = [
 
 const REFRESH_INTERVAL = 60;
 
-function tippCellClass(t: Tipp): string {
+function tippCellClass(t: Tipp, matchErgebnis: string | null): string {
     if (!t.tipp) return "bg-gray-100 text-gray-300";
+    if (t.tipp === "-:-" || matchErgebnis === null) return "bg-gray-200 text-gray-500";
     if (!t.korrekt) return "bg-red-100 text-red-600";
     if (t.punkte >= 4) return "bg-green-600 text-white";
     if (t.punkte >= 3) return "bg-green-400 text-white";
@@ -99,16 +100,20 @@ function RankingTable({players, spiele}: { players: Player[]; spiele: Match[] })
                             <span className="font-medium truncate">{p.name}</span>
                         </div>
                     </td>
-                    {p.tipps.map((t) => (
-                        <td key={t.spielId} className="px-0.5 py-[3px] text-center">
-                            <div
-                                className={["inline-flex flex-col items-center rounded px-1 py-0.5 min-w-[44px]", tippCellClass(t)].join(" ")}>
-                                <span className="font-mono font-semibold leading-tight">{t.tipp ?? "–"}</span>
-                                <span
-                                    className={["text-[9px] leading-none opacity-70", !t.tipp ? "invisible" : ""].join(" ")}>{t.punkte}P</span>
-                            </div>
-                        </td>
-                    ))}
+                    {p.tipps.map((t, i) => {
+                        const ergebnis = spiele[i]?.ergebnis ?? null;
+                        const showPunkte = t.tipp !== null && t.tipp !== "-:-" && ergebnis !== null;
+                        return (
+                            <td key={t.spielId} className="px-0.5 py-[3px] text-center">
+                                <div
+                                    className={["inline-flex flex-col items-center rounded px-1 py-0.5 min-w-[44px]", tippCellClass(t, ergebnis)].join(" ")}>
+                                    <span className="font-mono font-semibold leading-tight">{t.tipp ?? "–"}</span>
+                                    <span
+                                        className={["text-[9px] leading-none opacity-70", !showPunkte ? "invisible" : ""].join(" ")}>{t.punkte}P</span>
+                                </div>
+                            </td>
+                        );
+                    })}
                     <td className="text-center px-1.5 py-[3px] font-semibold text-blue-700 border-l border-gray-200">
                         {p.spieltagspunkte}
                     </td>
