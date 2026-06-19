@@ -70,7 +70,7 @@ function RankingTable({players, spiele, boundaryIndex}: {
                 </th>
                 {spiele.map((s, i) => (
                     <th key={s.spielId}
-                        className={["text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]", i === boundaryIndex ? "border-l-2 border-l-gray-400" : ""].join(" ")}>
+                        className={["text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]", i === boundaryIndex ? "border-l-2 border-l-gray-200" : ""].join(" ")}>
                         <div className="text-gray-600 leading-tight truncate">{s.heim}:{s.gast}</div>
                         <div
                             className={["font-bold leading-tight", s.ergebnis ? "text-gray-800" : "text-gray-300"].join(" ")}>
@@ -110,7 +110,7 @@ function RankingTable({players, spiele, boundaryIndex}: {
                         const showPunkte = t.tipp !== null && t.tipp !== "-:-" && ergebnis !== null;
                         return (
                             <td key={t.spielId}
-                                className={["px-0.5 py-[3px] text-center", i === boundaryIndex ? "border-l-2 border-l-gray-400" : ""].join(" ")}>
+                                className={["px-0.5 py-[3px] text-center", i === boundaryIndex ? "border-l-2 border-l-gray-200" : ""].join(" ")}>
                                 <div
                                     className={["inline-flex flex-col items-center rounded px-1 py-0.5 min-w-[44px]", tippCellClass(t, ergebnis)].join(" ")}>
                                     <span className="font-mono font-semibold leading-tight">{t.tipp ?? "–"}</span>
