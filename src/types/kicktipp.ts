@@ -18,7 +18,6 @@ export interface Player {
     position: string;
     differenz: string;
     name: string;
-    spieltagssieger: boolean;
     tipps: Tipp[];
     spieltagspunkte: number;
     bonuspunkte: number;

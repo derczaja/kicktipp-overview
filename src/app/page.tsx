@@ -90,7 +90,6 @@ function RankingTable({players, spiele, boundaryIndex}: {
                     className={[
                         "border-b border-gray-100 hover:bg-blue-50 transition-colors",
                         i % 2 === 1 ? "bg-gray-50/60" : "bg-white",
-                        p.spieltagssieger ? "outline outline-1 outline-amber-400 outline-offset-[-1px]" : "",
                     ].join(" ")}
                 >
                     <td className="sticky left-0 z-10 bg-inherit text-right text-gray-400 font-mono px-1.5 py-[3px] border-r border-gray-100">
@@ -101,7 +100,6 @@ function RankingTable({players, spiele, boundaryIndex}: {
                     </td>
                     <td className="sticky left-16 z-10 bg-inherit px-2 py-[3px] border-r border-gray-200 max-w-[128px]">
                         <div className="flex items-center gap-1 min-w-0">
-                            {p.spieltagssieger && <span className="text-amber-500 shrink-0">★</span>}
                             <span className="font-medium truncate">{p.name}</span>
                         </div>
                     </td>

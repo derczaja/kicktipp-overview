@@ -194,8 +194,6 @@ function parseRankings(
         }
 
         const name = $row.find("div.mg_name").text().trim();
-        const spieltagssieger = ($row.attr("class") || "").includes("sptsieger");
-
         const tipps: Tipp[] = matches.map((match, i) => {
             const tippTd = $row.find(`td.ereignis${i}`);
             if (!tippTd.length) {
@@ -227,7 +225,6 @@ function parseRankings(
             position,
             differenz,
             name,
-            spieltagssieger,
             tipps,
             spieltagspunkte,
             bonuspunkte,
