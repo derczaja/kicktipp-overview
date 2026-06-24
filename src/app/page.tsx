@@ -202,7 +202,7 @@ export default function Home() {
         setSelectedSpieltag(null);
     };
 
-    const MAX_PER_COL = 29;
+    const MAX_PER_COL = 26;
     const leftPlayers = data?.rangliste.slice(0, MAX_PER_COL) ?? [];
     const rightPlayers = data?.rangliste.slice(MAX_PER_COL, MAX_PER_COL * 2) ?? [];
 
