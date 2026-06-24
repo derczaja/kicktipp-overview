@@ -325,19 +325,24 @@ export default function Home() {
                     <>
                         {/* Left half */}
                         <div
-                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            className="flex-1 self-start max-h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
                             <RankingTable players={leftPlayers} spiele={data.spiele}
                                           boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
                         {/* Right half */}
                         <div
-                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            className="flex-1 self-start max-h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
                             <RankingTable players={rightPlayers} spiele={data.spiele}
                                           boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
                     </>
                 )}
             </main>
+
+            {/* ── Footer ── */}
+            <footer className="shrink-0 text-center text-[10px] text-gray-400 py-1">
+                © Philip Czaja – 2026
+            </footer>
         </div>
     );
 }
