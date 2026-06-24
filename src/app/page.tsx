@@ -302,7 +302,7 @@ export default function Home() {
             </header>
 
             {/* ── Main ── */}
-            <main className="flex-1 flex gap-2 px-3 py-2 overflow-hidden min-h-0">
+            <main className="flex-1 flex flex-col gap-2 px-3 py-2 overflow-hidden min-h-0">
                 {loading && !data && (
                     <div className="flex-1 flex items-center justify-center text-gray-400">
                         <div className="flex flex-col items-center gap-2">
@@ -322,27 +322,27 @@ export default function Home() {
                 )}
 
                 {data && (
-                    <>
+                    <div className="flex gap-2 items-start">
                         {/* Left half */}
                         <div
-                            className="flex-1 self-start max-h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
                             <RankingTable players={leftPlayers} spiele={data.spiele}
                                           boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
                         {/* Right half */}
                         <div
-                            className="flex-1 self-start max-h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
+                            className="flex-1 bg-white rounded-lg border border-gray-200 shadow-sm overflow-auto min-w-0">
                             <RankingTable players={rightPlayers} spiele={data.spiele}
                                           boundaryIndex={data.spieltagBoundaryIndex}/>
                         </div>
-                    </>
+                    </div>
                 )}
-            </main>
 
-            {/* ── Footer ── */}
-            <footer className="shrink-0 text-center text-[10px] text-gray-400 py-1">
-                © Philip Czaja – 2026
-            </footer>
+                {/* ── Footer ── */}
+                <footer className="text-center text-xs text-gray-400 py-2">
+                    © Philip Czaja – 2026
+                </footer>
+            </main>
         </div>
     );
 }
