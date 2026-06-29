@@ -35,3 +35,33 @@ export interface Overview {
     rangliste: Player[];
     spieltagBoundaryIndex?: number;
 }
+
+export interface BonusFrage {
+    fragId: string;
+    text: string;
+    ergebnis: string | null;
+}
+
+export interface BonusAntwort {
+    fragId: string;
+    antwort: string | null;
+    punkte: number;
+    korrekt: boolean;
+}
+
+export interface BonusPlayer {
+    position: string;
+    differenz: string;
+    name: string;
+    antworten: BonusAntwort[];
+    bonuspunkte: number;
+    gesamtpunkte: number;
+}
+
+export interface BonusOverview {
+    gruppe: string;
+    tippsaisonId: number;
+    abgerufenAm: string;
+    fragen: BonusFrage[];
+    rangliste: BonusPlayer[];
+}

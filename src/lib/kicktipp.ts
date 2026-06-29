@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import type {Overview, Match, Player, Tipp} from "@/types/kicktipp";
+import type {Overview, Match, Player, Tipp, BonusOverview, BonusFrage, BonusPlayer, BonusAntwort} from "@/types/kicktipp";
 
 const BASE_URL = "https://www.kicktipp.de";
 const USER_AGENT =
@@ -34,6 +34,31 @@ export async function fetchCurrentSpieltag(
     return KO_LABELS[label] ?? 1;
 }
 
+function limitTo8Games(overview: Overview): Overview {
+    if (overview.spiele.length <= 8) return overview;
+
+    const lastPlayedIndex = overview.spiele.reduce(
+        (acc, s, i) => (s.ergebnis !== null ? i : acc),
+        -1
+    );
+    const end = lastPlayedIndex >= 0 ? lastPlayedIndex : 7;
+    const start = Math.max(0, end - 7);
+    const games = overview.spiele.slice(start, start + 8);
+    const ids = new Set(games.map(s => s.spielId));
+
+    return {
+        ...overview,
+        spiele: games,
+        rangliste: overview.rangliste.map(p => ({
+            ...p,
+            tipps: p.tipps.filter(t => ids.has(t.spielId)),
+        })),
+        spieltagBoundaryIndex: overview.spieltagBoundaryIndex !== undefined
+            ? overview.spieltagBoundaryIndex - start
+            : undefined,
+    };
+}
+
 export async function fetchLiveOverview(
     group: string,
     saisonId: number
@@ -42,7 +67,8 @@ export async function fetchLiveOverview(
 
     // KO phase: only show current KO round, never mix with group phase
     if (currentSpieltag >= 11) {
-        return fetchOverview(group, saisonId, currentSpieltag);
+        const overview = await fetchOverview(group, saisonId, currentSpieltag);
+        return limitTo8Games(overview);
     }
 
     const current = await fetchOverview(group, saisonId, currentSpieltag);
@@ -119,7 +145,8 @@ export async function fetchOverview(
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
     const html = await resp.text();
-    return parseOverview(html, group, saisonId, spieltag);
+    const overview = parseOverview(html, group, saisonId, spieltag);
+    return spieltag >= 11 ? limitTo8Games(overview) : overview;
 }
 
 function parseOverview(
@@ -169,6 +196,97 @@ function parseMatches($: cheerio.CheerioAPI): Match[] {
     });
 
     return matches;
+}
+
+export async function fetchBonusOverview(
+    group: string,
+    saisonId: number
+): Promise<BonusOverview> {
+    const url = `${BASE_URL}/${group}/bonusuebersicht?tippsaisonId=${saisonId}`;
+    const resp = await fetch(url, {
+        headers: {"User-Agent": USER_AGENT},
+        next: {revalidate: 300},
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    const html = await resp.text();
+    return parseBonusOverview(html, group, saisonId);
+}
+
+function parseBonusOverview(html: string, group: string, saisonId: number): BonusOverview {
+    const $ = cheerio.load(html);
+    const fragen = parseBonusFragen($);
+    const rangliste = parseBonusRankings($, fragen);
+    return {
+        gruppe: group,
+        tippsaisonId: saisonId,
+        abgerufenAm: new Date().toISOString(),
+        fragen,
+        rangliste,
+    };
+}
+
+function parseBonusFragen($: cheerio.CheerioAPI): BonusFrage[] {
+    const fragen: BonusFrage[] = [];
+    let index = 0;
+
+    $("#ranking thead th").each((_, th) => {
+        const $th = $(th);
+        const cls = $th.attr("class") || "";
+        if (!cls.match(/\bfrage\d+\b/) && !cls.match(/\bereignis\d+\b/)) return;
+
+        const boxes = $th.find("div.headerbox");
+        if (boxes.length === 0) return;
+
+        const text = $(boxes[0]).text().trim();
+        const raw = boxes.length > 1 ? $(boxes[1]).text().trim() : null;
+        const ergebnis = raw && raw !== "?" && raw !== "" ? raw : null;
+
+        fragen.push({fragId: `${index}`, text, ergebnis});
+        index++;
+    });
+
+    return fragen;
+}
+
+function parseBonusRankings($: cheerio.CheerioAPI, fragen: BonusFrage[]): BonusPlayer[] {
+    const rangliste: BonusPlayer[] = [];
+
+    $("#ranking tbody tr.teilnehmer").each((_, row) => {
+        const $row = $(row);
+
+        const position = $row.find("td.position div").text().trim().replace(".", "");
+
+        const diffTd = $row.find("td.positionsdifferenz");
+        const diffClasses = diffTd.attr("class") || "";
+        let differenz = "0";
+        if (diffClasses.includes("position-icon-up")) {
+            differenz = `+${diffTd.find("span.d1, span.d2").text().trim()}`;
+        } else if (diffClasses.includes("position-icon-down")) {
+            differenz = `-${diffTd.find("span.d1, span.d2").text().trim()}`;
+        }
+
+        const name = $row.find("div.mg_name").text().trim();
+
+        const antworten: BonusAntwort[] = fragen.map((frage, i) => {
+            const cell = $row.find(`td.frage${i}, td.ereignis${i}`).first();
+            if (!cell.length) return {fragId: frage.fragId, antwort: null, punkte: 0, korrekt: false};
+
+            const punkte = parseInt(cell.find("sub.p").text().trim()) || 0;
+            cell.find("sub").remove();
+            const antwort = cell.text().trim() || null;
+            const korrekt = /\bt\b/.test(cell.attr("class") || "");
+
+            return {fragId: frage.fragId, antwort, punkte, korrekt};
+        });
+
+        const bonuspunkte = parseInt($row.find("td.bonuspunkte, td.bonus").text().trim()) || 0;
+        const gesamtpunkte = parseInt($row.find("td.gesamtpunkte").text().trim()) || 0;
+
+        rangliste.push({position, differenz, name, antworten, bonuspunkte, gesamtpunkte});
+    });
+
+    return rangliste;
 }
 
 function parseRankings(
