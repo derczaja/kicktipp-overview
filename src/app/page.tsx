@@ -71,7 +71,7 @@ function RankingTable({players, spiele, boundaryIndex}: {
                 {spiele.map((s, i) => (
                     <th key={s.spielId}
                         className={["text-center text-gray-500 font-semibold px-0.5 py-0.5 w-[52px]", i === boundaryIndex ? "border-l-2 border-l-gray-200" : ""].join(" ")}>
-                        <div className="text-gray-600 leading-tight truncate">{s.heim}:{s.gast}</div>
+                        <div className="text-gray-600 leading-tight text-[9px] break-all">{s.heim}:{s.gast}</div>
                         <div
                             className={["font-bold leading-tight", s.ergebnis ? "text-gray-800" : "text-gray-300"].join(" ")}>
                             {s.ergebnis ?? "–:–"}
